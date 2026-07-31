@@ -1,0 +1,24 @@
+{
+  "name": "on-device-starter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Right-size a task between a local 4-bit model and a frontier API, and find the quality cliff before your users do.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "bench": "node --experimental-strip-types src/bench.ts",
+    "cliff": "node --experimental-strip-types src/cliff.ts",
+    "score": "node --experimental-strip-types src/score.ts",
+    "record": "node --experimental-strip-types src/record.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.5"
+  }
+}
