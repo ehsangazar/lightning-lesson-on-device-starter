@@ -1,0 +1,11 @@
+{
+  "tier": "cheap",
+  "model": "openai/gpt-4o-mini",
+  "text": "Let's break down the shipping fees based on the provided rules:\n\n1. **Base Shipping**: Since the parcel weighs 3.4kg, it falls under the rule that states base shipping is GBP 8.00 for parcels over 2kg.\n\n2. **Order Value**: The order value is GBP 62.00, which is over GBP 50.00. According to the rules, orders over GBP 50.00 ship free.\n\n3. **Fragile**: The parcel is not fragile, so there are no additional charges for fragility.\n\n4. **Postcode**: The postcode IV51 9XR is an offshore postcode. According to the rules, offshore postcodes always pay base shipping and add a GBP 4.00 offshore surcharge. Therefore, the shipping cost would be GBP 8.00 (base shipping) + GBP 4.00 (offshore surcharge) = GBP 12.00.\n\n5. **Account Type**: The account type is personal, so there is no discount applied to the offshore surcharge.\n\nSince the order value exceeds GBP 50.00, it qualifies for free shipping, which overrides the base shipping and offshore surcharge.\n\nThus, the final shipping fee for this order is:\n\nTOTAL: 0.00",
+  "promptTokens": 231,
+  "outputTokens": 258,
+  "msTotal": 4897.532374999999,
+  "tokensPerSecond": 52.67959050500407,
+  "cost": 0.00018945,
+  "replayed": false
+}

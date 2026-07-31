@@ -1,53 +1,50 @@
-// One seam over both providers. Everything else in the repo talks to this and
+// One seam over all three tiers. Everything else in the repo talks to this and
 // stays ignorant of which side of the network it is on.
 
-import { DETERMINISM, FRONTIER, LOCAL, LOCAL_COST_PER_1M, PRICING, REPLAY } from "./config.ts";
+import { API_KEY, DETERMINISM, OLLAMA_HOST, REPLAY, TIERS, type Tier } from "./config.ts";
 import { readRecording } from "./recordings.ts";
 
-export type Where = "local" | "frontier";
-
 export interface Result {
-  where: Where;
+  tier: Tier;
   model: string;
   text: string;
   promptTokens: number;
   outputTokens: number;
-  /** Wall clock for the whole call, including any model load. */
+  /** Wall clock for the whole call. What the audience feels. */
   msTotal: number;
-  /** Output tokens per second. The number people actually feel. */
+  /** Output tokens per second. */
   tokensPerSecond: number;
   /** USD for this single call. */
   cost: number;
   replayed: boolean;
 }
 
-function usd(model: string, where: Where, inTok: number, outTok: number): number {
-  const p = where === "local" ? LOCAL_COST_PER_1M : PRICING[model];
-  if (!p) throw new Error(`No pricing for "${model}". Add it to PRICING in src/config.ts.`);
+function usd(tier: Tier, inTok: number, outTok: number): number {
+  const p = TIERS[tier].price;
+  if (!p) return 0;
   return (inTok / 1_000_000) * p.in + (outTok / 1_000_000) * p.out;
 }
 
 async function callLocal(prompt: string, system?: string): Promise<Result> {
+  const cfg = TIERS.local;
   const started = performance.now();
-  const res = await fetch(`${LOCAL.host}/api/generate`, {
+
+  const res = await fetch(`${OLLAMA_HOST}/api/generate`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      model: LOCAL.model,
+      model: cfg.model,
       prompt,
       system,
       stream: false,
       options: { temperature: DETERMINISM.temperature, seed: DETERMINISM.seed },
     }),
   }).catch((cause) => {
-    throw new Error(
-      `Could not reach Ollama at ${LOCAL.host}. Is it running? Try: ollama serve`,
-      { cause },
-    );
+    throw new Error(`Could not reach Ollama at ${OLLAMA_HOST}. Is it running? Try: ollama serve`, { cause });
   });
 
   if (!res.ok) {
-    throw new Error(`Ollama returned ${res.status}. Is "${LOCAL.model}" pulled? Try: ollama pull ${LOCAL.model}`);
+    throw new Error(`Ollama returned ${res.status}. Is "${cfg.model}" pulled? Try: ollama pull ${cfg.model}`);
   }
 
   const body = (await res.json()) as {
@@ -56,42 +53,38 @@ async function callLocal(prompt: string, system?: string): Promise<Result> {
     eval_count?: number;
     eval_duration?: number;
   };
-  const msTotal = performance.now() - started;
   const outputTokens = body.eval_count ?? 0;
-
-  // Ollama reports eval_duration in nanoseconds and it excludes model load, so
-  // it is the fair number for tokens/sec. msTotal is what the audience feels.
+  // eval_duration is nanoseconds and excludes model load, so it is the fair
+  // throughput number. msTotal is the one the audience experiences.
   const evalSeconds = (body.eval_duration ?? 0) / 1e9;
 
   return {
-    where: "local",
-    model: LOCAL.model,
+    tier: "local",
+    model: cfg.model,
     text: body.response.trim(),
     promptTokens: body.prompt_eval_count ?? 0,
     outputTokens,
-    msTotal,
+    msTotal: performance.now() - started,
     tokensPerSecond: evalSeconds > 0 ? outputTokens / evalSeconds : 0,
-    cost: usd(LOCAL.model, "local", body.prompt_eval_count ?? 0, outputTokens),
+    cost: 0,
     replayed: false,
   };
 }
 
-async function callFrontier(prompt: string, system?: string): Promise<Result> {
-  if (!FRONTIER.apiKey) {
+async function callHosted(tier: Tier, prompt: string, system?: string): Promise<Result> {
+  const cfg = TIERS[tier];
+  if (!API_KEY) {
     throw new Error(
-      "OPENAI_API_KEY is not set. Either export it, or run with DEMO_REPLAY=1 to use recordings/.",
+      "No OPENROUTER_API_KEY (or OPENAI_API_KEY) set. Either export one, or run with DEMO_REPLAY=1 to use recordings/.",
     );
   }
 
   const started = performance.now();
-  const res = await fetch(`${FRONTIER.baseUrl}/chat/completions`, {
+  const res = await fetch(`${cfg.baseUrl}/chat/completions`, {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${FRONTIER.apiKey}`,
-    },
+    headers: { "content-type": "application/json", authorization: `Bearer ${API_KEY}` },
     body: JSON.stringify({
-      model: FRONTIER.model,
+      model: cfg.model,
       temperature: DETERMINISM.temperature,
       seed: DETERMINISM.seed,
       messages: [
@@ -101,9 +94,7 @@ async function callFrontier(prompt: string, system?: string): Promise<Result> {
     }),
   });
 
-  if (!res.ok) {
-    throw new Error(`Frontier API returned ${res.status}: ${await res.text()}`);
-  }
+  if (!res.ok) throw new Error(`${cfg.model} returned ${res.status}: ${await res.text()}`);
 
   const body = (await res.json()) as {
     choices: { message: { content: string } }[];
@@ -113,16 +104,15 @@ async function callFrontier(prompt: string, system?: string): Promise<Result> {
   const outputTokens = body.usage.completion_tokens;
 
   return {
-    where: "frontier",
-    model: FRONTIER.model,
+    tier,
+    model: cfg.model,
     text: body.choices[0].message.content.trim(),
     promptTokens: body.usage.prompt_tokens,
     outputTokens,
     msTotal,
-    // No server-side timing is exposed, so this includes the round trip. That is
-    // the point: the round trip is the cost being compared.
+    // Includes the round trip on purpose: the round trip is the thing being compared.
     tokensPerSecond: outputTokens / (msTotal / 1000),
-    cost: usd(FRONTIER.model, "frontier", body.usage.prompt_tokens, outputTokens),
+    cost: usd(tier, body.usage.prompt_tokens, outputTokens),
     replayed: false,
   };
 }
@@ -131,15 +121,7 @@ async function callFrontier(prompt: string, system?: string): Promise<Result> {
  * `id` names the recording used when DEMO_REPLAY=1. Give every call site a
  * stable id or replay mode cannot find it.
  */
-export async function run(
-  id: string,
-  where: Where,
-  prompt: string,
-  system?: string,
-): Promise<Result> {
-  if (REPLAY) {
-    const recorded = await readRecording(id, where);
-    return { ...recorded, replayed: true };
-  }
-  return where === "local" ? callLocal(prompt, system) : callFrontier(prompt, system);
+export async function run(id: string, tier: Tier, prompt: string, system?: string): Promise<Result> {
+  if (REPLAY) return { ...(await readRecording(id, tier)), replayed: true };
+  return tier === "local" ? callLocal(prompt, system) : callHosted(tier, prompt, system);
 }

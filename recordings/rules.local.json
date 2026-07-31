@@ -1,0 +1,11 @@
+{
+  "tier": "local",
+  "model": "qwen2.5:3b",
+  "text": "Let's break down the order step by step according to the rules provided:\n\n1. **Base Shipping**:\n   - The weight of the parcel is 3.4kg, which is more than 2kg.\n   - Therefore, the base shipping cost is GBP 8.00.\n\n2. **Order Value and Free Shipping**:\n   - The order value is GBP 62.00, which is over GBP 50.00.\n   - Orders over GBP 50.00 are free of charge.\n   - This rule overrides the base shipping cost since it's a free service.\n\nSince the order value being over GBP 50.00 makes the entire order free, we don't need to apply any other rules.\n\nTherefore, this order pays for nothing in terms of postage fees.\n\nTOTAL: 0.00",
+  "promptTokens": 254,
+  "outputTokens": 177,
+  "msTotal": 18837.567415999998,
+  "tokensPerSecond": 10.52830100378213,
+  "cost": 0,
+  "replayed": false
+}

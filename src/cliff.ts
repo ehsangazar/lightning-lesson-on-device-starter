@@ -1,54 +1,62 @@
-// Demo two: the honest half. Same model, same domain, one step harder, and it
-// falls over while the frontier model does not.
+// The honest half, and the reason this repo exists.
 //
 //   npm run cliff
-//   DEMO_REPLAY=1 npm run cliff
+//   DEMO_REPLAY=1 npm run cliff        (no network touched)
 //
-// Run this immediately after bench. Alone it reads as "small models are bad";
-// straight after bench it reads as "small models have an edge, and here it is".
+// Two tasks, same domain, same output format, similar length. The only thing
+// that changes is the number of dependent reasoning steps. Three tiers, so you
+// can see WHERE the line falls, which is not where the usual pitch puts it.
 
 import { TASKS } from "../tasks/tasks.ts";
+import { TIERS, type Tier } from "./config.ts";
 import { run } from "./llm.ts";
 import { heading, line, output, verdict } from "./report.ts";
 
-heading("Where does this model stop being reliable?");
+const ORDER: Tier[] = ["local", "cheap", "frontier"];
 
-const results: { title: string; localPass: boolean; frontierPass: boolean }[] = [];
+const grid: Record<string, Record<Tier, boolean>> = {};
 
 for (const task of TASKS) {
-  console.log(`\n${task.title}`);
-  console.log(line("·"));
-  console.log(task.note);
+  heading(task.title);
+  console.log(task.note + "\n");
 
-  const local = await run(task.id, "local", task.prompt, task.system);
-  const frontier = await run(task.id, "frontier", task.prompt, task.system);
-
-  const l = task.check(local.text);
-  const f = task.check(frontier.text);
-
-  process.stdout.write("\nlocal     ");
-  verdict(l.pass, l.why);
-  process.stdout.write("frontier  ");
-  verdict(f.pass, f.why);
-
-  if (!l.pass && f.pass) output(local);
-
-  results.push({ title: task.title, localPass: l.pass, frontierPass: f.pass });
+  for (const tier of ORDER) {
+    const r = await run(task.id, tier, task.prompt, task.system);
+    const c = task.check(r.text);
+    verdict(TIERS[tier].label, c.pass, c.why);
+    (grid[task.id] ??= {} as Record<Tier, boolean>)[tier] = c.pass;
+    if (!c.pass && task.id === "rules" && tier !== "frontier") output(r, 420);
+  }
 }
 
-heading("The edge");
-for (const r of results) {
-  console.log(`${r.localPass ? "  owns it   " : "  falls over"}  ${r.title}`);
+heading("Where the line actually falls");
+const pad = (s: string) => s.padEnd(17);
+console.log(pad("") + ORDER.map((t) => pad(TIERS[t].label)).join(""));
+for (const task of TASKS) {
+  console.log(pad(task.id) + ORDER.map((t) => pad(grid[task.id][t] ? "owns it" : "falls over")).join(""));
 }
 
-const cliff = results.find((r) => !r.localPass && r.frontierPass);
-console.log(
-  cliff
-    ? `\nThe cliff is between those two tasks, and it is steep rather than gradual.\n` +
-        `Note what it is NOT about: both tasks are the same domain, similar length,\n` +
-        `same output format. What changed is the number of dependent steps.\n` +
-        `That is the axis to test your own tasks along.`
-    : `\nNo cliff on these two today. Either the model got better, or these tasks are\n` +
-        `too close together. Make the second one harder until it breaks: that is the\n` +
-        `whole exercise, and a suite where nothing fails tells you nothing.`,
-);
+console.log(`\n${line("·")}`);
+
+const cheapFails = grid.rules?.cheap === false;
+const frontierPasses = grid.rules?.frontier === true;
+
+if (cheapFails && frontierPasses) {
+  console.log(
+    `The cheap hosted model fails the same task the laptop fails, and it fails it the\n` +
+      `same way: takes the first matching rule and stops. So the line is not between\n` +
+      `your machine and the cloud. It is between model capability and how many\n` +
+      `dependent steps the task needs.\n\n` +
+      `That reframes the decision. If a task is simple enough that a cheap hosted model\n` +
+      `handles it, a local model handles it too, and you are paying per request and\n` +
+      `exporting your data for nothing. If a task is deep enough to need the frontier\n` +
+      `model, running it locally on 3B was never going to work regardless of budget.\n\n` +
+      `Decide capability first. Decide where it runs second, on cost and privacy.`,
+  );
+} else {
+  console.log(
+    `The three tiers did not split the way they did on 2026-07-31. Models move. Widen\n` +
+      `the gap between the two tasks until something fails, because a suite where\n` +
+      `everything passes tells you nothing about where your edge is.`,
+  );
+}

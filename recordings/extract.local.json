@@ -1,0 +1,11 @@
+{
+  "tier": "local",
+  "model": "qwen2.5:3b",
+  "text": "{\n  \"order_ref\": \"NW-88213\",\n  \"amount_gbp\": 49,\n  \"card_last4\": \"4471\",\n  \"sentiment\": \"negative\",\n  \"wants_refund\": true\n}",
+  "promptTokens": 186,
+  "outputTokens": 56,
+  "msTotal": 5855.920291,
+  "tokensPerSecond": 11.60827733156937,
+  "cost": 0,
+  "replayed": false
+}

@@ -1,0 +1,11 @@
+{
+  "tier": "frontier",
+  "model": "openai/gpt-4o",
+  "text": "Let's calculate the shipping cost step by step:\n\n1. **Base Shipping**: The parcel weighs 3.4kg, which is more than 2kg, so the base shipping cost is GBP 8.00.\n\n2. **Order Value**: The order value is GBP 62.00, which is over GBP 50.00, so according to rule 2, the order ships free. However, we need to check if any other rules override this.\n\n3. **Fragile Parcel**: The parcel is not fragile, so no additional cost is added for fragility.\n\n4. **Offshore Postcode**: The postcode starts with IV, which is an offshore postcode. According to rule 4, offshore postcodes always pay the base shipping cost and add a GBP 4.00 offshore surcharge. This rule overrides the free shipping from rule 2.\n\n5. **Account Type**: The account type is personal, so the 50% discount on the offshore surcharge for Trade accounts does not apply.\n\nTherefore, the shipping cost is the base shipping of GBP 8.00 plus the offshore surcharge of GBP 4.00.\n\nTOTAL: 12.00",
+  "promptTokens": 231,
+  "outputTokens": 240,
+  "msTotal": 3400.297500000004,
+  "tokensPerSecond": 70.58205936392322,
+  "cost": 0.0029775,
+  "replayed": false
+}
