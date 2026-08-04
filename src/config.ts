@@ -23,7 +23,7 @@ export interface TierConfig {
 /**
  * The local model name is written out in full on purpose. "qwen2.5" without the
  * ":3b" would quietly use whatever you downloaded last, which is how a demo you
- * practised turns into a different demo on the night. About 2.4GB on disk.
+ * practised turns into a different demo on the night. About 1.9GB on disk.
  */
 export const OLLAMA_HOST = process.env.OLLAMA_HOST ?? "http://127.0.0.1:11434";
 

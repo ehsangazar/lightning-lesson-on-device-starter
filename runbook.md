@@ -22,7 +22,7 @@ ollama pull qwen2.5:3b
 paired with a freshly upgraded model runner does not fail loudly, it hangs every
 request forever. `pkill ollama && ollama serve` fixes it.
 
-2.4GB on disk. **Write the full name.** `qwen2.5` without the `:3b` uses whatever
+1.9GB on disk (about 3.4GB in memory once loaded). **Write the full name.** `qwen2.5` without the `:3b` uses whatever
 you downloaded last, which is how a demo you practised becomes a different demo.
 
 ## 2. Check it's using the graphics chip, not the main processor
