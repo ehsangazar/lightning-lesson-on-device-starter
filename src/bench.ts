@@ -32,7 +32,7 @@ if (task.check(local.text).pass && task.check(cheap.text).pass) {
   heading("So");
   const slower = local.msTotal / cheap.msTotal;
   console.log(
-    `Same answer from both. Cost went from ${(cheap.cost * 1e6).toFixed(0)} dollars per million calls to nothing,\n` +
+    `Same answer from all three. Cost went from ${(cheap.cost * 1e6).toFixed(0)} dollars per million calls to nothing,\n` +
       `and the ticket never left the machine.\n\n` +
       (slower > 1.2
         ? `Latency went the WRONG way: local took ${slower.toFixed(1)}x longer. On a laptop that is\n` +
