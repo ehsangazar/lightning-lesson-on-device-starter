@@ -31,9 +31,19 @@ npm install
 npm run cliff
 ```
 
-`cliff` needs an `OPENROUTER_API_KEY` for the two cloud models. If you don't have
-one, run `DEMO_REPLAY=1 npm run cliff` instead. That uses the answers saved in
-the repo and calls nothing over the internet.
+`cliff` needs an `OPENROUTER_API_KEY` for the two cloud models. Put it in a
+`.env` file and every command picks it up on its own:
+
+```bash
+cp .env.example .env      # then paste your key into it
+```
+
+`.env` is gitignored, so it stays on your machine. Nothing to install for this:
+Node reads the file itself. If you'd rather not use a file, `export
+OPENROUTER_API_KEY=...` in your shell works exactly the same.
+
+No key at all? Run `DEMO_REPLAY=1 npm run cliff` instead. That uses the answers
+saved in the repo and calls nothing over the internet.
 
 Read [runbook.md](./runbook.md) next. It's nine steps with every command written
 out, plus the real numbers, including the one that didn't go the way this is
@@ -50,9 +60,18 @@ throwaway call done first. A cold start took 28 seconds against about 4 warm,
 which on screen reads as a hang.
 
 ```bash
-ollama ps                                    # must say 100% GPU
-ollama run qwen2.5:3b "hello"                # warm it up, then ignore the answer
-export OPENROUTER_API_KEY=sk-or-...          # needed for the two cloud models
+ollama ps                       # must say 100% GPU
+ollama run qwen2.5:3b "hello"   # warm it up, then ignore the answer
+cat .env                        # your key should be in here already
+```
+
+One more check, and it is not paranoia. If Ollama has been upgraded since you
+started `ollama serve`, the running server and the new model runner are different
+versions and **every request hangs forever with no error**. Restart the server
+after any upgrade:
+
+```bash
+pkill ollama && ollama serve
 ```
 
 ### Step 1. Open `src/config.ts` and explain the three models

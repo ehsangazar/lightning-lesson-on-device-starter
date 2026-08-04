@@ -5,13 +5,13 @@
   "description": "Right-size a task between a local 4-bit model and a frontier API, and find the quality cliff before your users do.",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.6"
   },
   "scripts": {
-    "bench": "node --experimental-strip-types src/bench.ts",
-    "cliff": "node --experimental-strip-types src/cliff.ts",
-    "score": "node --experimental-strip-types src/score.ts",
-    "record": "node --experimental-strip-types src/record.ts",
+    "bench": "node --env-file-if-exists=.env --experimental-strip-types src/bench.ts",
+    "cliff": "node --env-file-if-exists=.env --experimental-strip-types src/cliff.ts",
+    "score": "node --env-file-if-exists=.env --experimental-strip-types src/score.ts",
+    "record": "node --env-file-if-exists=.env --experimental-strip-types src/record.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"

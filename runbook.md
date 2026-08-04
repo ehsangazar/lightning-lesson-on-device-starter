@@ -18,6 +18,10 @@ ollama serve                 # leave this running
 ollama pull qwen2.5:3b
 ```
 
+**Restart `ollama serve` after any upgrade of Ollama.** An old running server
+paired with a freshly upgraded model runner does not fail loudly, it hangs every
+request forever. `pkill ollama && ollama serve` fixes it.
+
 2.4GB on disk. **Write the full name.** `qwen2.5` without the `:3b` uses whatever
 you downloaded last, which is how a demo you practised becomes a different demo.
 
@@ -44,7 +48,7 @@ down. Everything below leans on it.
 
 ```bash
 npm install
-export OPENROUTER_API_KEY=sk-or-...
+cp .env.example .env         # then paste your OpenRouter key into it
 npm run bench
 ```
 
