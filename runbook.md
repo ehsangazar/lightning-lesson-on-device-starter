@@ -3,43 +3,44 @@
 Nine steps, every command written out. Copy them rather than admire them. The
 point of this repo is that "try it" is a command, not an afternoon.
 
-All numbers measured on an **Apple M4, 32GB, Ollama 0.13.5, `qwen2.5:3b` (Q4_K_M),
-hosted models via OpenRouter, 2026-07-31**. Yours will differ, and that is the
-exercise: the rule at the end is only worth anything against numbers you measured.
+All numbers below were measured on an **Apple M4 laptop, 32GB, Ollama 0.13.5,
+`qwen2.5:3b`, cloud models via OpenRouter, on 2026-07-31**. Yours will be
+different, and that is the exercise: the rule at the end is only worth anything
+against numbers you measured yourself.
 
 ---
 
-## 1. Get a model on the machine
+## 1. Get a model onto the machine
 
 ```bash
 brew install ollama          # or https://ollama.com/download
-ollama serve                 # leave running
+ollama serve                 # leave this running
 ollama pull qwen2.5:3b
 ```
 
-2.4GB on disk. **Pin the tag.** `qwen2.5` without `:3b` follows whatever you last
-pulled, which is how a rehearsed demo becomes a different demo.
+2.4GB on disk. **Write the full name.** `qwen2.5` without the `:3b` uses whatever
+you downloaded last, which is how a demo you practised becomes a different demo.
 
-## 2. Confirm it is on the GPU, not the CPU
+## 2. Check it's using the graphics chip, not the main processor
 
 ```bash
 ollama ps
 ```
 
-Look for `100% GPU` in the PROCESSOR column. On CPU you see a third of the
-throughput and conclude local models are hopeless, which would be a conclusion
-about your configuration rather than about the model.
+Look for `100% GPU` in the PROCESSOR column. On the main processor you get about
+a third of the speed and decide small models are hopeless, which would be a
+conclusion about your setup rather than about the model.
 
-## 3. Get a baseline throughput number
+## 3. Get your own speed number
 
 ```bash
 ollama run qwen2.5:3b --verbose "Write one sentence about tides."
 ```
 
-Read `eval rate`. On the M4 this is **~40 tokens/sec**. Write yours down; every
-later judgement leans on it.
+Read `eval rate`. On this laptop it's about **40 words a second**. Write yours
+down. Everything below leans on it.
 
-## 4. Run the scoped task across all three tiers
+## 4. Run the same job on all three models
 
 ```bash
 npm install
@@ -47,35 +48,36 @@ export OPENROUTER_API_KEY=sk-or-...
 npm run bench
 ```
 
-A support ticket in, five fields out, graded automatically. All three tiers get
-it right, every time, at temperature 0.
+A support email goes in, five facts come out, and code checks the answer. All
+three get it right, every time.
 
-## 5. Find the cliff
+## 5. Find where the small model breaks
 
 ```bash
 npm run cliff
 ```
 
-Same domain, same output format, similar length. The only thing that changes is
-the number of **dependent reasoning steps**.
+Same subject, same answer format, similar length. The only thing that changes is
+**how many steps of thinking** the job needs.
 
 ## 6. Push it further yourself
 
-Edit `tasks/tasks.ts` and add a third task between the two in difficulty. Binary
-search for the edge. Where it lands is a property of *your* task shape, not a
-number you can read off a benchmark table.
+Open `tasks/tasks.ts` and add a third job, harder than the first and easier than
+the second. Then keep splitting the difference until you find the exact point it
+breaks. Where that point falls depends on *your* job, and no benchmark table can
+tell you where it is.
 
-## 7. Record a fallback before you rely on it
+## 7. Save a backup before you need one
 
 ```bash
 npm run record
-DEMO_REPLAY=1 npm run cliff        # nothing is called
+DEMO_REPLAY=1 npm run cliff        # nothing gets called
 ```
 
-Re-record whenever a prompt or a model tag changes, or replay will show an answer
-to a question you are no longer asking.
+Save fresh answers whenever you change a question or a model. Otherwise replay
+will confidently answer a question you're no longer asking.
 
-## 8. Score a real task from your own backlog
+## 8. Score a real job from your own backlog
 
 ```bash
 npm run score -- --latency=high --privacy=high --volume=1000000 --steps=1
@@ -83,80 +85,80 @@ npm run score -- --latency=low --privacy=low --volume=500 --steps=4
 npm run score -- --privacy=high --steps=5 --offline
 ```
 
-Four axes: latency sensitivity, privacy exposure, call volume, dependent steps.
-Dependent steps is a veto. `--offline` is a hard constraint rather than a weight,
-because no score beats an API you cannot reach. The third command above is the
-interesting one: it returns a conflict rather than an answer, and tells you to
-decompose the task.
+Four things: does it need to be fast, is the data private, how many calls, and
+how many steps of thinking. The last one beats the rest. `--offline` isn't
+scored at all, because no score beats a server you can't reach. The third command
+is the interesting one: it tells you the two things don't fit, and to break the
+job up, instead of inventing an answer.
 
 ## 9. Decide, then measure anyway
 
-The rule is not a substitute for measuring. It stops you building the wrong thing
-for a week before you measure.
+The rule doesn't replace measuring. It stops you building the wrong thing for a
+week before you measure.
 
 ---
 
-## What the numbers showed, including the two inconvenient ones
+## What the numbers showed, including the two awkward ones
 
-Measured, `extract` task:
+Measured on the `extract` job:
 
-| | local 3B (4-bit) | cheap hosted | frontier |
+| | small, your laptop | cheap, cloud | top model, cloud |
 |---|---|---|---|
 | model | `qwen2.5:3b` | `gpt-4o-mini` | `gpt-4o` |
-| latency | 5856ms | 1566ms | 1173ms |
-| tokens/sec | 11.6 | 33.2 | 44.3 |
-| cost / 1M calls | **$0** | $58 | $960 |
-| data leaves the box | **no** | yes | yes |
+| time per answer | 5.9 sec | 1.6 sec | 1.2 sec |
+| words per second | 11.6 | 33.2 | 44.3 |
+| cost of 1M calls | **$0** | $58 | $960 |
+| data leaves your machine | **no** | yes | yes |
 
-**Cost collapses.** Not "gets cheaper": it goes to zero and stays zero at any
-volume. That is the strongest argument for local and it does not depend on your
-hardware.
+**Cost goes to zero.** Not "gets cheaper": it goes to nothing and stays at
+nothing however many calls you make. That's the strongest argument for running it
+yourself, and it doesn't depend on your hardware.
 
-**Privacy collapses.** The ticket never leaves the machine. Nothing to negotiate
-with a DPO, nothing in a sub-processor list, nothing to breach.
+**Privacy is solved.** The email never leaves the machine. Nothing to negotiate
+with your legal team, nothing on a list of third parties, nothing to leak.
 
-### Inconvenient thing one: latency does not collapse
+### Awkward thing one: it isn't faster
 
-On a laptop it goes the wrong way. Local took **3.7x longer** than the cheap
-hosted model on the same task. Their hardware beats your laptop by more than the
-round trip costs you.
+On a laptop it's slower. The local model took **3.7x longer** than the cheap
+cloud model on the same job. Their computers beat your laptop by more than the
+trip over the internet costs you.
 
-Local wins on latency when the network is bad, absent, or the payload is large,
-and not reliably otherwise. Anyone who says local is faster full stop has batched
-their workload, run on a real GPU, or not measured. Do step 3 before you put a
-latency claim in a design document.
+Local is faster when the internet is slow, missing, or you're sending a lot of
+data. Not reliably otherwise. Anyone who says local is faster full stop has run
+it on a proper GPU, sent many jobs at once, or never measured. Do step 3 before
+you put a claim about speed in a design document.
 
-### Inconvenient thing two: the line is not where the pitch puts it
+### Awkward thing two: the line isn't where it's usually drawn
 
-On the harder task:
+On the harder job:
 
-| task | local 3B | cheap hosted | frontier |
+| job | small, your laptop | cheap, cloud | top model, cloud |
 |---|---|---|---|
-| `extract` (1 step) | owns it | owns it | owns it |
-| `rules` (3 dependent steps) | **falls over** | **falls over** | owns it |
+| `extract` (1 step) | handles it | handles it | handles it |
+| `rules` (3 steps) | **breaks** | **breaks** | handles it |
 
-The cheap hosted model fails the same task the laptop fails, and **fails it the
-same way**: applies the first matching rule and stops, missing that a later rule
-overrides it. So the split is not laptop-versus-cloud. It is model capability
-against dependent reasoning steps, and where the model runs is a separate
-question you answer afterwards on cost and privacy.
+The cheap cloud model breaks on the same job the laptop breaks on, and it
+**breaks it the same way**: uses the first rule that matches and stops, never
+noticing that a later rule overrides it. So the split isn't laptop versus cloud.
+It's how smart the model is against how many steps of thinking the job needs, and
+where it runs is a separate question you answer afterwards on cost and privacy.
 
-Which reframes the decision:
+Which changes the decision:
 
-- If a task is simple enough for a cheap hosted model, it is simple enough to run
-  local, and paying per request and exporting your data buys you nothing.
-- If a task is deep enough to need the frontier model, running it on a 3B locally
-  was never going to work, whatever your budget.
+- If a job is simple enough for a cheap cloud model, it's simple enough to run on
+  your laptop, and paying per call and sending your data out buys you nothing.
+- If a job is hard enough to need the top model, a small model on your laptop was
+  never going to work, whatever your budget.
 
-**Decide capability first. Decide location second.**
+**Choose how smart first. Choose where it runs second.**
 
-### One more thing worth knowing: "passes" is not binary
+### One more thing worth knowing: "it passes" is not a yes or no
 
-`gpt-4o` got the `rules` task right in 5 of 6 runs at temperature 0. The sixth
-answered 4.00, with confident reasoning. Temperature 0 is not a determinism
-guarantee once a request crosses a router that can pick a different backend.
+`gpt-4o` got the `rules` job right in 5 runs out of 6, on the setting that's
+supposed to make it answer the same way every time. The sixth time it said 4.00,
+and explained itself just as confidently. That setting stops being a promise once
+your request goes through a service that can hand it to a different machine.
 
-If your acceptance criterion is "the frontier model handles it", measure how
-often, not whether. A 1-in-6 failure rate is a different engineering problem
-from a working feature, and it is invisible if you run the prompt once and
-believe it.
+So if your test is "the top model handles it", measure **how often**, not
+**whether**. Wrong 1 time in 6 is a completely different problem from a feature
+that works, and you won't see it if you run it once and believe the answer.

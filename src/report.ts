@@ -1,5 +1,5 @@
-// Terminal output. Wide enough to read from the back of a room, narrow enough
-// to fit a shared screen at 100 columns.
+// What gets printed. Big enough to read from the back of a room, narrow enough
+// to fit on a shared screen.
 
 import { TIERS } from "./config.ts";
 import type { Result } from "./llm.ts";
@@ -13,26 +13,26 @@ export function heading(text: string): void {
   console.log(`\n${text}\n${line()}`);
 }
 
-/** Three columns, because the three-way comparison is the argument. */
+/** Three columns, because comparing all three at once IS the point. */
 export function compare(results: Result[]): void {
   const cols = ["", ...results.map((r) => TIERS[r.tier].label)];
   const rows: string[][] = [
     cols,
     ["model", ...results.map((r) => r.model)],
-    ["latency", ...results.map((r) => `${r.msTotal.toFixed(0)}ms`)],
-    ["tokens/sec", ...results.map((r) => r.tokensPerSecond.toFixed(1))],
-    ["cost, this call", ...results.map((r) => money(r.cost))],
-    ["cost, 1M calls", ...results.map((r) => bulk(r.cost))],
-    ["data leaves box", ...results.map((r) => (r.tier === "local" ? "no" : "yes"))],
+    ["time per answer", ...results.map((r) => `${(r.msTotal / 1000).toFixed(1)} sec`)],
+    ["words per second", ...results.map((r) => r.tokensPerSecond.toFixed(1))],
+    ["cost of this call", ...results.map((r) => money(r.cost))],
+    ["cost of 1M calls", ...results.map((r) => bulk(r.cost))],
+    ["data leaves your machine", ...results.map((r) => (r.tier === "local" ? "no" : "yes"))],
   ];
 
-  const w = [17, ...results.map(() => 24)];
+  const w = [26, ...results.map(() => 22)];
   for (const row of rows) console.log(row.map((c, i) => c.padEnd(w[i])).join(""));
-  if (results.some((r) => r.replayed)) console.log("\n(replayed from recordings/, not a live call)");
+  if (results.some((r) => r.replayed)) console.log("\n(these are saved answers from recordings/, nothing was called)");
 }
 
 export function verdict(label: string, pass: boolean, why: string): void {
-  console.log(`${label.padEnd(17)}${pass ? "PASS" : "FAIL"}  ${why}`);
+  console.log(`${label.padEnd(20)}${pass ? "PASS" : "FAIL"}  ${why}`);
 }
 
 export function output(r: Result, limit = 700): void {

@@ -2,10 +2,10 @@
 //
 //   npm run score -- --latency=high --privacy=high --volume=1000000 --steps=1
 //
-// Four axes, because those are the four that actually change the decision:
-// latency sensitivity, privacy exposure, call volume, and dependent reasoning
-// steps. The fourth is the one people leave out, and it is the one that decides
-// whether the other three matter.
+// Four questions, because these four are what actually change the answer: does
+// it need to be fast, is the data private, how many calls a month, and how many
+// steps of thinking it takes. The fourth is the one people leave out, and it is
+// the one that decides whether the other three matter at all.
 
 type Level = "low" | "medium" | "high";
 
@@ -41,40 +41,41 @@ export function score(i: Inputs): { local: number; verdict: string; why: string[
   let local = 0;
 
   local += LEVEL_SCORE[i.latency];
-  if (i.latency !== "low") why.push(`latency ${i.latency}: a round trip you cannot amortise`);
+  if (i.latency !== "low") why.push(`needs to be fast (${i.latency}): you cannot hide a trip over the network`);
 
   local += LEVEL_SCORE[i.privacy] * 1.5;
-  if (i.privacy === "high") why.push("privacy high: data leaving the device is the whole cost");
+  if (i.privacy === "high") why.push("private data: sending it off the machine IS the cost");
 
   if (i.volume >= 100_000) {
     local += 2;
-    why.push(`${i.volume.toLocaleString()} calls: per-request cost dominates at this volume`);
+    why.push(`${i.volume.toLocaleString()} calls: a fee per call adds up to real money here`);
   } else if (i.volume < 1000) {
     local -= 1;
-    why.push(`${i.volume.toLocaleString()} calls: too few for cost to matter, optimise for quality`);
+    why.push(`${i.volume.toLocaleString()} calls: too few for cost to matter, go for the best answer`);
   }
 
-  // The veto. Dependent reasoning steps are where small models fall off, and no
-  // amount of latency or cost pressure buys that capability back.
+  // This one beats the other three. Steps of thinking are where small models
+  // break, and no amount of wanting to save money makes a model smarter.
   const tooDeep = i.steps >= 3;
   if (tooDeep) {
     local -= 5;
-    why.push(`${i.steps} dependent steps: past where a 3B model stays reliable, and this outranks the rest`);
+    why.push(`${i.steps} steps of thinking: past where a small model stays reliable, and this beats the rest`);
   } else if (i.steps === 2) {
     local -= 1.5;
-    why.push("2 dependent steps: borderline, measure it on your own data before trusting it");
+    why.push("2 steps of thinking: borderline, measure it on your own data before trusting it");
   }
 
-  // Offline is not a weight, it is a constraint. No score beats "the API is
-  // unreachable". Scoring it as +3 was wrong and a test caught it.
+  // "No internet" is not one more thing to weigh, it is a hard rule. No score
+  // beats "the server cannot be reached". Scoring it as +3 was wrong, and a
+  // test caught it.
   if (i.offline) {
-    why.push("must work offline: a hosted API cannot satisfy this at any score");
+    why.push("must work with no internet: a cloud model cannot do this at any score");
     if (tooDeep) {
       return {
         local,
         verdict:
-          "LOCAL REQUIRED, BUT TOO DEEP. Decompose the task into single-step pieces, " +
-          "or ship a bigger local model. Do not paper over it with a better prompt.",
+          "MUST RUN LOCAL, BUT IT IS TOO HARD. Break the job into one-step pieces, " +
+          "or use a bigger model on the machine. Do not try to fix it with a cleverer prompt.",
         why,
       };
     }
@@ -82,7 +83,7 @@ export function score(i: Inputs): { local: number; verdict: string; why: string[
   }
 
   const verdict =
-    local >= 3 ? "LOCAL" : local <= 0 ? "FRONTIER" : "MEASURE IT, this one is genuinely close";
+    local >= 3 ? "LOCAL" : local <= 0 ? "USE THE TOP MODEL" : "MEASURE IT, this one is genuinely close";
 
   return { local, verdict, why };
 }
@@ -90,10 +91,10 @@ export function score(i: Inputs): { local: number; verdict: string; why: string[
 if (import.meta.filename === process.argv[1]) {
   const inputs = parse(process.argv.slice(2));
   const r = score(inputs);
-  console.log(`\n${r.verdict}   (score ${r.local.toFixed(1)}; >=3 local, <=0 frontier)\n`);
+  console.log(`\n${r.verdict}   (score ${r.local.toFixed(1)}; 3 or more = local, 0 or less = top model)\n`);
   for (const w of r.why) console.log(`  · ${w}`);
   console.log(
-    "\nThe rule is not a substitute for measuring. It is a way of not building the\n" +
-      "wrong thing for a week before you measure.\n",
+    "\nThis rule does not replace measuring. It stops you building the wrong thing\n" +
+      "for a week before you measure.\n",
   );
 }

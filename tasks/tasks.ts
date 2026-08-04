@@ -1,15 +1,17 @@
-// Two tasks, chosen so the first one succeeds locally and the second one does
-// not. The gap between them IS the lesson; a demo where the small model wins
-// twice teaches nothing you can act on.
+// Two jobs, picked so the small model gets the first one right and the second
+// one wrong. The gap between them IS the lesson. A demo where the small model
+// wins twice teaches you nothing you can act on.
 
 export interface Task {
   id: string;
   title: string;
-  /** What makes this task cheap or expensive to get wrong. */
+  /** Two or three plain words, for the grid at the end of `npm run cliff`. */
+  short: string;
+  /** What makes this job cheap or expensive to get wrong. */
   note: string;
   system: string;
   prompt: string;
-  /** Graded automatically so the cliff is visible without me arguing for it. */
+  /** Marked by code, so you can see it break without taking my word for it. */
   check: (output: string) => { pass: boolean; why: string };
 }
 
@@ -22,11 +24,12 @@ tried the in-app chat twice and got nowhere. I would like the refund
 back on the original Visa ending 4471. This is the second billing
 problem this year and I am close to moving to a competitor.`;
 
-/** Task one: bounded extraction. Fixed schema, all facts present in the text. */
+/** Job one: pull out facts. Same five fields every time, all of them in the text. */
 const extract: Task = {
   id: "extract",
-  title: "Pull five fields out of a support ticket",
-  note: "Bounded, schema is fixed, every answer is present verbatim in the input. This is the shape a small model owns.",
+  short: "pull out facts",
+  title: "Pull five facts out of a support email",
+  note: "Short, always the same five fields, and every answer is written in the email word for word. One step. This is the kind of job a small model does well.",
   system:
     'You extract fields from support tickets. Reply with JSON only, no prose, no code fence. Keys exactly: order_ref, amount_gbp, card_last4, sentiment, wants_refund. sentiment is one of "positive", "neutral", "negative". wants_refund is a boolean.',
   prompt: TICKET,
@@ -59,20 +62,24 @@ const extract: Task = {
 };
 
 /**
- * Task two: the same domain, one step harder. Overlapping rules that must be
- * applied in precedence order, with one deliberate trap (rule 4 outranks rule 2
- * and most small models take the first match and stop).
+ * Job two: same subject, one step harder. Five rules that overlap, where a later
+ * rule beats an earlier one, and one deliberate trap: rule 4 beats rule 2, and
+ * most small models take the first rule that matches and stop.
  *
- * Correct answer: GBP 12.00.
- *   Base is 8.00 (rule 1, 3.4kg is over 2kg).
- *   Rule 2 would waive it, order is 62.00 which is over 50.
- *   Rule 4 outranks rule 2 for offshore postcodes, and IV51 is offshore.
- *   So the waiver does not apply and the offshore surcharge does: 8.00 + 4.00.
+ * The right answer is GBP 12.00:
+ *   Base is 8.00, because 3.4kg is over 2kg (rule 1).
+ *   Rule 2 would make it free, since 62.00 is over 50.00.
+ *   But rule 4 beats rule 2 for offshore (island) postcodes, and IV51 is one.
+ *   So it is not free, and the extra 4.00 applies too: 8.00 + 4.00.
+ *
+ * The wording sent to the model is deliberately left alone. It is the actual
+ * experiment, and rewording it would quietly change the result.
  */
 const rules: Task = {
   id: "rules",
-  title: "Apply five overlapping shipping rules in precedence order",
-  note: "Same domain, one step harder: multi-hop precedence with a trap. This is where a 3B model stops being reliable.",
+  short: "apply the rules",
+  title: "Work out shipping when five rules overlap",
+  note: "Same subject, one step harder: rules that override each other, with a trap. This is where a small model stops being reliable.",
   system:
     "You compute shipping fees. Think it through, then end your reply with a final line of exactly: TOTAL: <amount> where amount is like 12.00",
   prompt: `Shipping rules, listed in ascending order of precedence (a later rule overrides an earlier one where they conflict):
@@ -93,22 +100,22 @@ Order:
 What does this order pay for shipping?`,
   check(output) {
     const m = output.match(/TOTAL:\s*£?\s*([\d.]+)/i);
-    if (!m) return { pass: false, why: "no TOTAL: line in the output" };
+    if (!m) return { pass: false, why: "no TOTAL: line in the answer" };
     const total = Number(m[1]);
     if (Math.abs(total - 12) < 0.001) return { pass: true, why: "12.00 is correct" };
     if (Math.abs(total) < 0.001) {
-      return { pass: false, why: "answered 0.00: took rule 2 and stopped, missing that rule 4 outranks it" };
+      return { pass: false, why: "said 0.00: used rule 2 and stopped, never noticed rule 4 beats it" };
     }
     if (Math.abs(total - 8) < 0.001) {
-      return { pass: false, why: "answered 8.00: applied base but dropped the offshore surcharge" };
+      return { pass: false, why: "said 8.00: got the base price right but forgot the offshore (island) charge" };
     }
-    return { pass: false, why: `answered ${total.toFixed(2)}, expected 12.00` };
+    return { pass: false, why: `said ${total.toFixed(2)}, the right answer is 12.00` };
   },
 };
 
 export const TASKS: Task[] = [extract, rules];
 export const byId = (id: string): Task => {
   const t = TASKS.find((x) => x.id === id);
-  if (!t) throw new Error(`No task "${id}". Known: ${TASKS.map((x) => x.id).join(", ")}`);
+  if (!t) throw new Error(`No job called "${id}". Try: ${TASKS.map((x) => x.id).join(", ")}`);
   return t;
 };

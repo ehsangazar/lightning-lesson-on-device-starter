@@ -3,21 +3,24 @@
 The takeaway repo for the Lightning Lesson **On-Device LLMs: Ship Models to the
 Edge in 2026** (4 August 2026).
 
-Two questions, both runnable:
+Two questions, both of which you can run:
 
-1. **Does this task belong on a local model at all?** `npm run bench` puts a
-   quantized 3B model, a cheap hosted model and a frontier model side by side on
-   the same scoped task and prints latency, tokens/sec and cost per call.
-2. **Where does the small model stop being reliable?** `npm run cliff` runs a task
-   one step deeper and shows exactly where each tier falls over.
+1. **Should this job go to a model on your own machine at all?** `npm run bench`
+   puts a small model on your laptop, a cheap cloud model and the top cloud model
+   side by side on the same job, and prints how long each took, how fast it
+   wrote, and what it cost.
+2. **Where does the small model stop coping?** `npm run cliff` gives all three a
+   job that needs one more step of thinking, and shows exactly where each one
+   breaks.
 
 The second question is the one worth your evening. Everyone demonstrates the
 first.
 
-The measured answer to the second one is not the one the pitch usually gives: the
-**cheap hosted model fails the same task the laptop fails, in the same way**. The
-line is model capability against dependent reasoning steps, not laptop versus
-cloud. Decide capability first, location second.
+And the answer to the second one is not the one you usually hear: the **cheap
+cloud model breaks on the same job the laptop breaks on, in the same way**. So
+the line is not laptop versus cloud. It is how smart the model is against how
+many steps of thinking the job needs. Choose how smart first, and where it runs
+second.
 
 ## Quick start
 
@@ -28,13 +31,13 @@ npm install
 npm run cliff
 ```
 
-`cliff` needs `OPENROUTER_API_KEY` for the two hosted tiers. Without one, run
-`DEMO_REPLAY=1 npm run cliff` to use the checked-in recordings, which touch
-nothing over the network.
+`cliff` needs an `OPENROUTER_API_KEY` for the two cloud models. If you don't have
+one, run `DEMO_REPLAY=1 npm run cliff` instead. That uses the answers saved in
+the repo and calls nothing over the internet.
 
-Read [runbook.md](./runbook.md) next. It is nine steps with every command written
-out, plus the measured numbers and the one that did not go the way the pitch
-usually goes.
+Read [runbook.md](./runbook.md) next. It's nine steps with every command written
+out, plus the real numbers, including the one that didn't go the way this is
+usually pitched.
 
 ## The rule
 
@@ -42,26 +45,26 @@ usually goes.
 npm run score -- --latency=high --privacy=high --volume=1000000 --steps=1
 ```
 
-Score a task on latency sensitivity, privacy exposure, call volume and dependent
-reasoning steps. Dependent steps is a veto: three or more sends it to the frontier
-no matter how much the other three want it local. `--offline` is a hard
-constraint rather than a weight, and combining it with deep reasoning returns a
-conflict rather than a false answer.
+Score a job on four things: does it need to be fast, is the data private, how
+many calls a month, and how many steps of thinking it takes. That last one beats
+the other three: three steps or more and it goes to the top model, however much
+the other three want it on your laptop. `--offline` isn't scored at all, it's a
+hard rule, and asking for offline *and* deep thinking gives you an honest "these
+two don't fit" rather than a made-up answer.
 
-## Layout
+## What's in here
 
 | Path | What it is |
 |---|---|
-| `src/config.ts` | Every number the demo prints, and the three tier definitions. Pinned model tags, prices, determinism settings. Check this file before a live run. |
-| `src/llm.ts` | One seam over Ollama and OpenRouter. Zero SDK dependencies, just `fetch`. |
-| `tasks/tasks.ts` | The two tasks and their automatic graders. |
-| `src/bench.ts` | Demo one: same task, all three tiers, side by side. |
-| `src/cliff.ts` | Demo two: where each tier falls over, and where the line really is. |
-| `src/score.ts` | The right-sizing rule, as code. |
-| `src/record.ts` | Records live responses so the demo survives a dead network. |
+| `src/config.ts` | Every number the demo prints, and the three model settings. Model names, prices, randomness settings. Check this file before running it live. |
+| `src/llm.ts` | The one place that talks to Ollama and OpenRouter. No libraries, just `fetch`. |
+| `tasks/tasks.ts` | The two jobs and the code that marks them. |
+| `src/bench.ts` | Demo one: same job, all three models, side by side. |
+| `src/cliff.ts` | Demo two: where each model breaks, and where the line really is. |
+| `src/score.ts` | The rule above, as code you can run. |
+| `src/record.ts` | Saves real answers so the demo still works if the wifi dies. |
 
-No runtime dependencies. TypeScript runs natively on Node 20+ via
-`--experimental-strip-types`.
+Nothing to install beyond the repo itself. TypeScript runs directly on Node 20+.
 
 ## Licence
 

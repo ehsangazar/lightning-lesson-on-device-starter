@@ -2,32 +2,32 @@ import { describe, expect, it } from "vitest";
 import { score } from "../src/score.ts";
 import { byId } from "../tasks/tasks.ts";
 
-describe("the right-sizing rule", () => {
-  it("sends a high-volume, high-privacy, single-step task local", () => {
+describe("the rule for choosing a model", () => {
+  it("keeps a high-volume, private, one-step job on the laptop", () => {
     const r = score({ latency: "high", privacy: "high", volume: 1_000_000, steps: 1, offline: false });
     expect(r.verdict).toBe("LOCAL");
   });
 
-  it("lets dependent steps veto everything else", () => {
-    // Same task as above except for the reasoning depth. If the veto is not
-    // strong enough to flip this, the rule is decoration.
+  it("lets steps of thinking beat everything else", () => {
+    // Same job as above, only harder to think through. If that is not enough to
+    // flip the answer, the rule is decoration.
     const r = score({ latency: "high", privacy: "high", volume: 1_000_000, steps: 4, offline: false });
     expect(r.verdict).not.toBe("LOCAL");
   });
 
-  it("sends a low-volume, low-stakes, deep-reasoning task to the frontier", () => {
+  it("sends a low-volume, low-stakes, hard-thinking job to the top model", () => {
     const r = score({ latency: "low", privacy: "low", volume: 500, steps: 4, offline: false });
-    expect(r.verdict).toBe("FRONTIER");
+    expect(r.verdict).toBe("USE THE TOP MODEL");
   });
 
-  it("treats an offline requirement as close to decisive", () => {
+  it("treats \"must work with no internet\" as close to decisive", () => {
     const r = score({ latency: "low", privacy: "low", volume: 10, steps: 1, offline: true });
     expect(r.verdict).toBe("LOCAL");
   });
 });
 
 describe("the graders", () => {
-  it("passes a correct extraction", () => {
+  it("passes a correct answer", () => {
     const t = byId("extract");
     const good = JSON.stringify({
       order_ref: "NW-88213",
@@ -39,7 +39,7 @@ describe("the graders", () => {
     expect(t.check(good).pass).toBe(true);
   });
 
-  it("rejects an extraction that invents a field value", () => {
+  it("rejects an answer that makes a value up", () => {
     const t = byId("extract");
     const bad = JSON.stringify({
       order_ref: "NW-00000",
@@ -51,7 +51,7 @@ describe("the graders", () => {
     expect(t.check(bad).pass).toBe(false);
   });
 
-  it("accepts 12.00 on the rules task and names the two common wrong answers", () => {
+  it("accepts 12.00 on the rules job and names the two common wrong answers", () => {
     const t = byId("rules");
     expect(t.check("reasoning\nTOTAL: 12.00").pass).toBe(true);
     expect(t.check("TOTAL: 0.00").why).toContain("rule 2");
@@ -64,10 +64,10 @@ describe("the graders", () => {
   });
 });
 
-describe("the conflict case, which is the interesting one", () => {
-  it("names the conflict when a task must be offline but is too deep for the model", () => {
+describe("the case where the two rules clash, which is the interesting one", () => {
+  it("says so when a job must work offline but is too hard for a small model", () => {
     const r = score({ latency: "low", privacy: "high", volume: 10, steps: 5, offline: true });
-    expect(r.verdict).toContain("TOO DEEP");
-    expect(r.verdict).toContain("Decompose");
+    expect(r.verdict).toContain("TOO HARD");
+    expect(r.verdict).toContain("Break the job");
   });
 });
