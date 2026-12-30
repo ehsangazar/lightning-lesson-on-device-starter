@@ -1,11 +1,11 @@
 {
   "tier": "cheap",
-  "model": "openai/gpt-4o-mini",
-  "text": "{\n  \"order_ref\": \"NW-88213\",\n  \"amount_gbp\": 49.00,\n  \"card_last4\": \"4471\",\n  \"sentiment\": \"negative\",\n  \"wants_refund\": true\n}",
-  "promptTokens": 176,
-  "outputTokens": 52,
-  "msTotal": 1566.4247079999996,
-  "tokensPerSecond": 33.19661630362895,
-  "cost": 0.0000576,
+  "model": "openai/gpt-6-luna",
+  "text": "{\"order_ref\":\"NW-88213\",\"amount_gbp\":49.00,\"card_last4\":\"4471\",\"sentiment\":\"negative\",\"wants_refund\":true}",
+  "promptTokens": 175,
+  "outputTokens": 40,
+  "msTotal": 1215.476792,
+  "tokensPerSecond": 32.90889654436117,
+  "cost": 0.000037500000000000003,
   "replayed": false
 }

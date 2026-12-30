@@ -32,7 +32,8 @@ export const OLLAMA_HOST = process.env.OLLAMA_HOST ?? "http://127.0.0.1:11434";
  * the provider's own page the morning of any talk where they go on a slide. An
  * out-of-date price is simply a wrong price.
  *
- * Last checked: 2026-07-31, via OpenRouter.
+ * Last checked: 2026-07-31, via OpenRouter. The two GPT prices were checked on
+ * OpenRouter on 2026-12-30.
  */
 export const TIERS: Record<Tier, TierConfig> = {
   local: {
@@ -45,16 +46,16 @@ export const TIERS: Record<Tier, TierConfig> = {
   cheap: {
     id: "cheap",
     label: "cheap, cloud",
-    model: process.env.CHEAP_MODEL ?? "openai/gpt-4o-mini",
+    model: process.env.CHEAP_MODEL ?? "openai/gpt-6-luna",
     baseUrl: process.env.FRONTIER_BASE_URL ?? "https://openrouter.ai/api/v1",
-    price: { in: 0.15, out: 0.6 },
+    price: { in: 0.1, out: 0.5 },
   },
   frontier: {
     id: "frontier",
     label: "top model, cloud",
-    model: process.env.FRONTIER_MODEL ?? "openai/gpt-4o",
+    model: process.env.FRONTIER_MODEL ?? "openai/gpt-5.4-mini",
     baseUrl: process.env.FRONTIER_BASE_URL ?? "https://openrouter.ai/api/v1",
-    price: { in: 2.5, out: 10 },
+    price: { in: 0.75, out: 4.5 },
   },
 };
 
