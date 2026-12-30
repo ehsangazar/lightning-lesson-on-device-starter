@@ -1,11 +1,11 @@
 {
   "tier": "frontier",
-  "model": "openai/gpt-4o",
-  "text": "{\n  \"order_ref\": \"NW-88213\",\n  \"amount_gbp\": 49.00,\n  \"card_last4\": \"4471\",\n  \"sentiment\": \"negative\",\n  \"wants_refund\": true\n}",
-  "promptTokens": 176,
-  "outputTokens": 52,
-  "msTotal": 1172.6328749999993,
-  "tokensPerSecond": 44.34465475820814,
-  "cost": 0.0009599999999999999,
+  "model": "openai/gpt-5.4-mini",
+  "text": "{\"order_ref\":\"NW-88213\",\"amount_gbp\":49.0,\"card_last4\":\"4471\",\"sentiment\":\"negative\",\"wants_refund\":true}",
+  "promptTokens": 175,
+  "outputTokens": 40,
+  "msTotal": 750.3385420000002,
+  "tokensPerSecond": 53.30927009744355,
+  "cost": 0.00031125,
   "replayed": false
 }
