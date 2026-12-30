@@ -87,6 +87,8 @@ async function callHosted(tier: Tier, prompt: string, system?: string): Promise<
       model: cfg.model,
       temperature: DETERMINISM.temperature,
       seed: DETERMINISM.seed,
+      // These models only honour a custom temperature with reasoning off.
+      ...(/gpt-(6-luna|5\.4-mini)$/.test(cfg.model) ? { reasoning_effort: "none" } : {}),
       messages: [
         ...(system ? [{ role: "system", content: system }] : []),
         { role: "user", content: prompt },
